@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MigrationGuard — Database Migration Risk Analyzer</title>
+    <meta
+      name="description"
+      content="SQL database migration risk analyzer for detecting destructive schema changes, lock hazards, and rollback gaps."
+    />
+    <meta property="og:title" content="MigrationGuard — Database Migration Risk Analyzer" />
+    <meta
+      property="og:description"
+      content="SQL database migration risk analyzer for detecting destructive schema changes, lock hazards, and rollback gaps."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top Navigation -->
+      <header class="topbar" role="banner">
+        <div class="topbar-left">
+          <button
+            type="button"
+            class="icon-btn mobile-menu-btn"
+            id="mobile-menu-btn"
+            aria-label="Toggle navigation menu"
+            aria-expanded="false"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+
+          <a href="#overview" class="brand" id="brand-home-link">
+            <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M12 2.5L4.5 5.8V11.6C4.5 16.5 7.7 20.8 12 22C16.3 20.8 19.5 16.5 19.5 11.6V5.8L12 2.5Z"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+              <path d="M8.5 10.5H15.5M8.5 14H13" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <span class="brand-name">MigrationGuard</span>
+          </a>
+
+          <span class="topbar-divider" aria-hidden="true"></span>
+
+          <div class="project-selector-wrap">
+            <label for="project-selector" class="sr-only">Current project</label>
+            <select id="project-selector" class="select-control topbar-select" aria-label="Select project"></select>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="analysis-status" id="topbar-analysis-status" aria-live="polite">
+            <span class="status-label">Status:</span>
+            <span class="status-value" id="topbar-status-value">Ready</span>
+          </div>
+
+          <button type="button" class="text-btn" id="open-docs-btn">Documentation</button>
+
+          <button
+            type="button"
+            class="icon-btn"
+            id="theme-toggle-btn"
+            aria-label="Toggle color theme"
+            title="Switch theme"
+          >
+            <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41" />
+            </svg>
+            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Body -->
+      <div class="workspace-body">
+        <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+          <nav class="sidebar-nav">
+            <button type="button" class="nav-item active" data-view="overview">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" />
+                <rect x="14" y="14" width="7" height="7" rx="1" />
+              </svg>
+              <span>Overview</span>
+            </button>
+
+            <button type="button" class="nav-item" data-view="analyzer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="16 18 22 12 16 6" />
+                <polyline points="8 6 2 12 8 18" />
+                <line x1="14" y1="4" x2="10" y2="20" />
+              </svg>
+              <span>Migration Analyzer</span>
+            </button>
+
+            <button type="button" class="nav-item" data-view="history">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <polyline points="12 7 12 12 15.5 14" />
+              </svg>
+              <span>Migration History</span>
+              <span class="nav-count tabular-nums" id="sidebar-history-count">0</span>
+            </button>
+
+            <button type="button" class="nav-item" data-view="reports">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="13" y2="17" />
+              </svg>
+              <span>Reports</span>
+            </button>
+
+            <button type="button" class="nav-item" data-view="settings">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+              <span>Settings</span>
+            </button>
+          </nav>
+
+          <div class="sidebar-footer">
+            <div class="sidebar-meta-row">
+              <span>Dialect</span>
+              <span class="mono" id="sidebar-dialect-label">PostgreSQL</span>
+            </div>
+            <div class="sidebar-meta-row">
+              <span>Engine</span>
+              <span class="mono">Local static SQL</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content" id="main-content" tabindex="-1">
+          <!-- VIEW 1: OVERVIEW DASHBOARD -->
+          <section class="view-section active" id="view-overview" aria-labelledby="overview-heading">
+            <div class="page-header">
+              <div class="page-header-text">
+                <h1 id="overview-heading" class="page-title">Overview</h1>
+                <p class="page-subtitle">
+                  Static risk telemetry derived from your local migration analysis sessions.
+                </p>
+              </div>
+              <div class="page-actions">
+                <div class="segmented-control" role="group" aria-label="Dashboard scope">
+                  <button type="button" class="seg-btn active" data-scope="all">All Projects</button>
+                  <button type="button" class="seg-btn" data-scope="project">Current Project</button>
+                </div>
+                <button type="button" class="btn btn-primary" id="overview-analyze-cta">
+                  Analyze Migration
+                </button>
+              </div>
+            </div>
+
+            <!-- KPI Metric Strip -->
+            <div class="kpi-grid" aria-label="Migration statistics">
+              <div class="kpi-card">
+                <div class="kpi-label">Total Migrations Analyzed</div>
+                <div class="kpi-value tabular-nums" id="kpi-total-analyzed">0</div>
+                <div class="kpi-caption" id="kpi-total-caption">No sessions recorded yet</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Critical Risks Detected</div>
+                <div class="kpi-value tabular-nums text-critical" id="kpi-critical-risks">0</div>
+                <div class="kpi-caption" id="kpi-critical-caption">Destructive or data-loss findings</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">High-Risk Migrations</div>
+                <div class="kpi-value tabular-nums text-high" id="kpi-high-risk-migrations">0</div>
+                <div class="kpi-caption" id="kpi-high-caption">Classified High or Critical</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Safe Migrations</div>
+                <div class="kpi-value tabular-nums text-low" id="kpi-safe-migrations">0</div>
+                <div class="kpi-caption" id="kpi-safe-caption">No major issues detected</div>
+              </div>
+            </div>
+
+            <!-- Empty Onboarding Banner (hidden once user has >= 1 analysis) -->
+            <div class="panel empty-onboarding" id="overview-empty-state">
+              <div class="empty-onboarding-body">
+                <h2 class="section-title">No migrations analyzed yet</h2>
+                <p class="muted-text">
+                  Metrics and charts populate exclusively from real analysis runs saved in your browser.
+                  Paste your own SQL scripts or launch a realistic sample scenario to inspect findings,
+                  rollback posture, and schema diffs.
+                </p>
+                <div class="empty-actions">
+                  <button type="button" class="btn btn-primary" id="empty-start-analyzer">
+                    Open Migration Analyzer
+                  </button>
+                  <button type="button" class="btn btn-secondary" data-quick-sample="drop-table">
+                    Try Sample: Drop Table
+                  </button>
+                  <button type="button" class="btn btn-secondary" data-quick-sample="not-null">
+                    Try Sample: NOT NULL Column
+                  </button>
+                  <button type="button" class="btn btn-secondary" data-quick-sample="modify-pk">
+                    Try Sample: Primary Key Change
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Analytics Grid: Chart + Activity -->
+            <div class="overview-grid">
+              <div class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="section-title">Risk Distribution</h2>
+                    <p class="panel-subtitle">Breakdown of detected findings and migration classifications</p>
+                  </div>
+                </div>
+                <div class="panel-body" id="overview-risk-chart"></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="section-title">Recent Migration Activity</h2>
+                    <p class="panel-subtitle">Chronological log of local analysis actions</p>
+                  </div>
+                </div>
+                <div class="panel-body" id="overview-activity-feed"></div>
+              </div>
+            </div>
+
+            <!-- Recent Analysis History Table -->
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="section-title">Recent Analysis History</h2>
+                  <p class="panel-subtitle">Latest evaluated migration scripts</p>
+                </div>
+                <button type="button" class="text-btn" id="overview-view-all-history">
+                  View all history
+                </button>
+              </div>
+              <div class="table-wrap" id="overview-recent-table"></div>
+            </div>
+          </section>
+
+          <!-- VIEW 2: MIGRATION ANALYZER -->
+          <section class="view-section" id="view-analyzer" aria-labelledby="analyzer-heading">
+            <div class="page-header">
+              <div class="page-header-text">
+                <h1 id="analyzer-heading" class="page-title">Migration Analyzer</h1>
+                <p class="page-subtitle">
+                  Compare baseline schema or prior migrations against a target SQL script to detect lock hazards, data-loss operations, and rollback gaps.
+                </p>
+              </div>
+              <div class="page-actions">
+                <button type="button" class="btn btn-primary" id="run-analysis-btn">
+                  Analyze Migration
+                </button>
+              </div>
+            </div>
+
+            <!-- Analyzer Controls Toolbar -->
+            <div class="analyzer-toolbar">
+              <div class="toolbar-group toolbar-meta">
+                <div class="field-inline">
+                  <label for="migration-name-input" class="field-label">Migration Name</label>
+                  <input
+                    type="text"
+                    id="migration-name-input"
+                    class="text-input mono"
+                    placeholder="e.g. 20261202_alter_orders_schema.sql"
+                    autocomplete="off"
+                  />
+                </div>
+                <div class="field-inline">
+                  <label for="dialect-selector" class="field-label">SQL Dialect</label>
+                  <select id="dialect-selector" class="select-control">
+                    <option value="postgresql">PostgreSQL</option>
+                    <option value="mysql">MySQL</option>
+                    <option value="standard">Standard SQL</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="toolbar-group toolbar-actions">
+                <div class="dropdown-wrap" id="sample-dropdown-wrap">
+                  <button
+                    type="button"
+                    class="btn btn-secondary"
+                    id="sample-menu-btn"
+                    aria-haspopup="true"
+                    aria-expanded="false"
+                  >
+                    Sample Migration
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                  <div class="dropdown-menu" id="sample-dropdown-menu" role="menu" hidden>
+                    <button type="button" class="dropdown-item" role="menuitem" data-sample="drop-table">
+                      <span class="dropdown-item-title">Drop Legacy Table &amp; Cascade</span>
+                      <span class="dropdown-item-desc">DROP TABLE, DROP COLUMN, TRUNCATE, and comment safety test</span>
+                    </button>
+                    <button type="button" class="dropdown-item" role="menuitem" data-sample="not-null">
+                      <span class="dropdown-item-title">Add NOT NULL to Populated Table</span>
+                      <span class="dropdown-item-desc">NOT NULL without default, UNIQUE constraint, blocking index</span>
+                    </button>
+                    <button type="button" class="dropdown-item" role="menuitem" data-sample="modify-pk">
+                      <span class="dropdown-item-title">Modify Production Primary Key</span>
+                      <span class="dropdown-item-desc">Primary key drop/rebuild, BIGINT to INT narrowing, rename</span>
+                    </button>
+                    <button type="button" class="dropdown-item" role="menuitem" data-sample="safe-additive">
+                      <span class="dropdown-item-title">Safe Additive Schema Update</span>
+                      <span class="dropdown-item-desc">Nullable column, concurrent index, metadata comments</span>
+                    </button>
+                  </div>
+                </div>
+
+                <button type="button" class="btn btn-secondary" id="swap-inputs-btn" title="Swap previous and new SQL">
+                  Swap Inputs
+                </button>
+                <button type="button" class="btn btn-secondary" id="reset-analyzer-btn">
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            <!-- Two-Panel SQL Editor -->
+            <div class="editor-grid">
+              <!-- Left Panel -->
+              <div class="editor-panel">
+                <div class="editor-header">
+                  <div class="editor-title-group">
+                    <h2 class="editor-title">Previous Schema / Migration</h2>
+                    <span class="editor-hint">Baseline reference (optional)</span>
+                  </div>
+                  <div class="editor-tools">
+                    <label class="btn btn-ghost btn-sm file-upload-label">
+                      Upload .sql
+                      <input type="file" id="upload-prev-sql" accept=".sql,.txt" hidden />
+                    </label>
+                    <button type="button" class="btn btn-ghost btn-sm" id="clear-prev-btn">Clear</button>
+                  </div>
+                </div>
+
+                <div class="code-editor-shell" data-editor="prev">
+                  <div class="code-gutter mono" id="prev-gutter" aria-hidden="true">1</div>
+                  <div class="code-surface">
+                    <pre class="code-highlight mono" id="prev-highlight" aria-hidden="true"></pre>
+                    <textarea
+                      id="prev-sql-input"
+                      class="code-textarea mono"
+                      spellcheck="false"
+                      autocomplete="off"
+                      autocorrect="off"
+                      autocapitalize="off"
+                      aria-label="Previous schema or migration SQL"
+                      placeholder="-- Paste baseline CREATE TABLE schema or prior migration SQL here..."
+                    ></textarea>
+                  </div>
+                </div>
+
+                <div class="editor-footer">
+                  <span class="mono" id="prev-stats">0 lines · 0 statements</span>
+                  <span class="editor-footer-note">Supports DDL, DML, and schema diffs</span>
+                </div>
+              </div>
+
+              <!-- Right Panel -->
+              <div class="editor-panel">
+                <div class="editor-header">
+                  <div class="editor-title-group">
+                    <h2 class="editor-title">New Schema / Migration</h2>
+                    <span class="editor-hint">Target script to analyze</span>
+                  </div>
+                  <div class="editor-tools">
+                    <label class="btn btn-ghost btn-sm file-upload-label">
+                      Upload .sql
+                      <input type="file" id="upload-new-sql" accept=".sql,.txt" hidden />
+                    </label>
+                    <button type="button" class="btn btn-ghost btn-sm" id="clear-new-btn">Clear</button>
+                  </div>
+                </div>
+
+                <div class="code-editor-shell" data-editor="new">
+                  <div class="code-gutter mono" id="new-gutter" aria-hidden="true">1</div>
+                  <div class="code-surface">
+                    <pre class="code-highlight mono" id="new-highlight" aria-hidden="true"></pre>
+                    <textarea
+                      id="new-sql-input"
+                      class="code-textarea mono"
+                      spellcheck="false"
+                      autocomplete="off"
+                      autocorrect="off"
+                      autocapitalize="off"
+                      aria-label="New schema or migration SQL"
+                      placeholder="-- Paste target SQL migration script or updated schema here..."
+                    ></textarea>
+                  </div>
+                </div>
+
+                <div class="editor-footer">
+                  <span class="mono" id="new-stats">0 lines · 0 statements</span>
+                  <span class="editor-footer-note">Comments &amp; quoted strings are parsed safely</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Inline Validation Error -->
+            <div class="inline-alert" id="analyzer-error-banner" role="alert" hidden></div>
+
+            <!-- Inline Analysis Results Container -->
+            <div id="analyzer-results-mount" class="results-mount" hidden></div>
+          </section>
+
+          <!-- VIEW 3: MIGRATION HISTORY -->
+          <section class="view-section" id="view-history" aria-labelledby="history-heading">
+            <div class="page-header">
+              <div class="page-header-text">
+                <h1 id="history-heading" class="page-title">Migration History</h1>
+                <p class="page-subtitle">
+                  Completed analysis sessions saved locally in your browser.
+                </p>
+              </div>
+              <div class="page-actions">
+                <button type="button" class="btn btn-danger-outline" id="clear-all-history-btn">
+                  Clear All History
+                </button>
+                <button type="button" class="btn btn-primary" id="history-new-analysis-btn">
+                  New Analysis
+                </button>
+              </div>
+            </div>
+
+            <div class="filter-bar">
+              <div class="search-wrap">
+                <label for="history-search-input" class="sr-only">Search migration history</label>
+                <input
+                  type="search"
+                  id="history-search-input"
+                  class="text-input"
+                  placeholder="Search by migration name or project..."
+                />
+              </div>
+
+              <div class="segmented-control" id="history-severity-filter" role="group" aria-label="Filter by risk level">
+                <button type="button" class="seg-btn active" data-severity="all">All</button>
+                <button type="button" class="seg-btn" data-severity="critical">Critical</button>
+                <button type="button" class="seg-btn" data-severity="high">High</button>
+                <button type="button" class="seg-btn" data-severity="medium">Medium</button>
+                <button type="button" class="seg-btn" data-severity="low">Low</button>
+              </div>
+
+              <select id="history-sort-select" class="select-control" aria-label="Sort history">
+                <option value="newest">Newest first</option>
+                <option value="highest-risk">Highest risk score</option>
+                <option value="most-findings">Most findings</option>
+              </select>
+            </div>
+
+            <div class="panel">
+              <div class="table-wrap" id="history-table-container"></div>
+            </div>
+          </section>
+
+          <!-- VIEW 4: REPORTS -->
+          <section class="view-section" id="view-reports" aria-labelledby="reports-heading">
+            <div class="page-header">
+              <div class="page-header-text">
+                <h1 id="reports-heading" class="page-title">Reports</h1>
+                <p class="page-subtitle">
+                  Inspect full risk assessments, rollback evaluations, SQL diffs, and export artifacts.
+                </p>
+              </div>
+              <div class="page-actions" id="reports-header-actions">
+                <label for="report-selector" class="sr-only">Select saved report</label>
+                <select id="report-selector" class="select-control report-selector"></select>
+              </div>
+            </div>
+
+            <div id="reports-mount"></div>
+          </section>
+
+          <!-- VIEW 5: SETTINGS -->
+          <section class="view-section" id="view-settings" aria-labelledby="settings-heading">
+            <div class="page-header">
+              <div class="page-header-text">
+                <h1 id="settings-heading" class="page-title">Settings</h1>
+                <p class="page-subtitle">
+                  Configure analyzer preferences, projects, and local storage persistence.
+                </p>
+              </div>
+            </div>
+
+            <div class="settings-grid">
+              <!-- General & Engine Settings -->
+              <div class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="section-title">Analysis Engine Preferences</h2>
+                    <p class="panel-subtitle">Stored locally in browser preferences</p>
+                  </div>
+                </div>
+                <div class="panel-body settings-list">
+                  <div class="setting-row">
+                    <div class="setting-info">
+                      <label for="setting-theme" class="setting-title">Interface Theme</label>
+                      <p class="setting-desc">Switch between charcoal dark mode and light mode.</p>
+                    </div>
+                    <select id="setting-theme" class="select-control">
+                      <option value="dark">Dark (Charcoal)</option>
+                      <option value="light">Light</option>
+                    </select>
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="setting-info">
+                      <label for="setting-dialect" class="setting-title">Default SQL Dialect</label>
+                      <p class="setting-desc">Tailors lock-hazard checks and mitigation examples.</p>
+                    </div>
+                    <select id="setting-dialect" class="select-control">
+                      <option value="postgresql">PostgreSQL</option>
+                      <option value="mysql">MySQL</option>
+                      <option value="standard">Standard SQL</option>
+                    </select>
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="setting-info">
+                      <label for="setting-strict-mode" class="setting-title">Strict Review Mode</label>
+                      <p class="setting-desc">Flag missing transaction wrappers on multi-statement DDL and enforce stricter default-value warnings.</p>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="setting-strict-mode" />
+                      <span class="switch-slider"></span>
+                    </label>
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="setting-info">
+                      <label for="setting-autosave" class="setting-title">Auto-Save to History</label>
+                      <p class="setting-desc">Persist every completed analysis session to localStorage automatically.</p>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="setting-autosave" />
+                      <span class="switch-slider"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Project Management -->
+              <div class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="section-title">Database Projects</h2>
+                    <p class="panel-subtitle">Organize analyses across services or database clusters</p>
+                  </div>
+                </div>
+                <div class="panel-body">
+                  <form id="add-project-form" class="inline-form">
+                    <label for="new-project-name" class="sr-only">New project name</label>
+                    <input
+                      type="text"
+                      id="new-project-name"
+                      class="text-input mono"
+                      placeholder="e.g. payments-ledger-prod"
+                      maxlength="48"
+                      required
+                    />
+                    <button type="submit" class="btn btn-secondary">Add Project</button>
+                  </form>
+                  <ul class="project-list" id="settings-project-list"></ul>
+                </div>
+              </div>
+
+              <!-- Storage & Data Management -->
+              <div class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="section-title">Local Data &amp; Backup</h2>
+                    <p class="panel-subtitle">All data stays on this device with zero external requests</p>
+                  </div>
+                </div>
+                <div class="panel-body settings-list">
+                  <div class="setting-row">
+                    <div class="setting-info">
+                      <div class="setting-title">Export History Backup</div>
+                      <p class="setting-desc">Download all saved migration reports as a JSON bundle.</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" id="settings-export-all-btn">
+                      Export JSON
+                    </button>
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="setting-info">
+                      <div class="setting-title">Reset Preferences</div>
+                      <p class="setting-desc">Restore default theme, dialect, and analyzer toggles.</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" id="settings-reset-prefs-btn">
+                      Reset Defaults
+                    </button>
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="setting-info">
+                      <div class="setting-title">Clear Saved History</div>
+                      <p class="setting-desc">Permanently delete all locally saved migration reports and activity logs.</p>
+                    </div>
+                    <button type="button" class="btn btn-danger-outline" id="settings-clear-history-btn">
+                      Clear History
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Documentation Modal -->
+    <div class="modal-backdrop" id="docs-modal" role="dialog" aria-modal="true" aria-labelledby="docs-modal-title" hidden>
+      <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+          <h2 id="docs-modal-title" class="modal-title">MigrationGuard Documentation</h2>
+          <button type="button" class="icon-btn" id="close-docs-btn" aria-label="Close documentation">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body docs-content">
+          <div class="docs-section">
+            <h3>How Static Analysis Works</h3>
+            <p>
+              MigrationGuard parses SQL locally in your browser using a comment- and string-aware lexical scanner.
+              Keywords inside single-line comments (<code class="mono">--</code>), block comments (<code class="mono">/* */</code>),
+              and quoted string literals (<code class="mono">'...'</code>) are stripped before risk evaluation so comments and text values do not trigger false alarms.
+            </p>
+            <p class="docs-note">
+              Static analysis cannot inspect live table row counts, active query traffic, replication lag, or database engine configuration.
+              Risk scores are heuristic guidance—not a guarantee of production safety.
+            </p>
+          </div>
+
+          <div class="docs-section">
+            <h3>Risk Classification Tiers</h3>
+            <dl class="docs-dl">
+              <dt class="text-critical">Critical</dt>
+              <dd>Irreversible data destruction or major structural hazards: <code class="mono">DROP TABLE</code>, <code class="mono">TRUNCATE TABLE</code>, <code class="mono">DROP COLUMN</code>, unbounded <code class="mono">DELETE</code>, primary key removal, or destructive operations lacking a recovery strategy.</dd>
+              <dt class="text-high">High</dt>
+              <dd>Operations likely to fail on populated tables, break running application code, or acquire blocking table locks: setting <code class="mono">NOT NULL</code> without default/backfill, narrowing data types, adding <code class="mono">UNIQUE</code> constraints, renaming columns without a compatibility period, or blocking <code class="mono">CREATE INDEX</code>.</dd>
+              <dt class="text-medium">Medium</dt>
+              <dd>Schema modifications requiring review against production load: adding columns without defaults, unvalidated foreign keys, dropping indexes, altering default values, or expensive table rewrites.</dd>
+              <dt class="text-low">Low</dt>
+              <dd>Non-destructive additive operations and metadata updates: nullable columns, <code class="mono">COMMENT ON</code>, concurrent index creation, and safe constraint validation.</dd>
+            </dl>
+          </div>
+
+          <div class="docs-section">
+            <h3>Rollback Assessment Categories</h3>
+            <dl class="docs-dl">
+              <dt class="text-low">Rollback available</dt>
+              <dd>A plausible inverse DDL statement exists (for example, <code class="mono">DROP COLUMN</code> for <code class="mono">ADD COLUMN</code> or <code class="mono">DROP INDEX</code> for <code class="mono">CREATE INDEX</code>). Note that rows written after deployment may still be discarded on rollback.</dd>
+              <dt class="text-high">Rollback incomplete</dt>
+              <dd>Reverse DDL restores schema structure only partially, requires expensive rebuilds/locks, or may leave data invariants altered.</dd>
+              <dt class="text-critical">Manual recovery required</dt>
+              <dd>Data is permanently destroyed or coerced (such as <code class="mono">DROP TABLE</code>, <code class="mono">TRUNCATE</code>, or <code class="mono">DROP COLUMN</code>). Reverse SQL cannot restore deleted data; a verified backup or point-in-time recovery is required.</dd>
+            </dl>
+          </div>
+
+          <div class="docs-section">
+            <h3>Two Analysis Modes</h3>
+            <p>
+              <strong>1. Imperative Migration Script:</strong> Paste an optional baseline schema in the left editor and your <code class="mono">ALTER</code> / <code class="mono">DROP</code> / <code class="mono">CREATE</code> migration script in the right editor.
+            </p>
+            <p>
+              <strong>2. Declarative Schema Comparison:</strong> Paste your previous <code class="mono">CREATE TABLE</code> definitions on the left and the updated <code class="mono">CREATE TABLE</code> definitions on the right. MigrationGuard automatically detects dropped tables, dropped columns, type changes, nullability tightening, and primary key changes.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal-backdrop" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" hidden>
+      <div class="modal-dialog modal-sm">
+        <div class="modal-header">
+          <h2 id="confirm-modal-title" class="modal-title">Confirm Action</h2>
+          <button type="button" class="icon-btn" id="confirm-cancel-x" aria-label="Cancel">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p id="confirm-modal-message" class="muted-text"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="confirm-cancel-btn">Cancel</button>
+          <button type="button" class="btn btn-danger" id="confirm-ok-btn">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+    <script type="module" src="./script.js"></script>
+  </body>
+</html>

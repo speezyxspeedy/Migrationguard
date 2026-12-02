@@ -1,0 +1,6 @@
+{
+  "name": "MigrationGuard",
+  "description": "SQL database migration risk analyzer for detecting destructive schema changes, lock hazards, and rollback gaps.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
